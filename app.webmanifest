@@ -1,0 +1,29 @@
+{
+  "lang": "zh-CN",
+  "name": "衣间",
+  "short_name": "衣间",
+  "description": "整理衣橱，搭配并保存每日穿搭",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#fffbfa",
+  "theme_color": "#fffdfc",
+  "icons": [
+    {
+      "src": "./apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    },
+    {
+      "src": "./cat192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "./cat512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
