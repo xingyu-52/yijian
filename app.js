@@ -3,7 +3,7 @@ const $=s=>document.querySelector(s), app=$('#app'), sheet=$('#sheet'), pool=$('
 const icons={
 home:"M9 6a3 3 0 1 1 3 3v2L2 18q-1 2 1 2h18q2 0 1-2L12 11",
 add:"M3 6h4l2-3h6l2 3h4q2 0 2 2v11q0 2-2 2H3q-2 0-2-2V8q0-2 2-2 M16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0",
-studio:"M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5",
+fit:"M12 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8M4 21c0-10 16-10 16 0M19 3v5m-2.5-2.5h5",studio:"M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5",
 looks:"M3 7q0-3 3-3h12q3 0 3 3v11q0 3-3 3H6q-3 0-3-3zM7 2v5M17 2v5M3 10h18M8 15h1m5 0h1",
 me:"M17 7a5 5 0 1 1-10 0 5 5 0 1 1 10 0M3 22q1-8 9-8t9 8",
 share:"M12 15V2m-5 5 5-5 5 5M5 10H3v11h18V10h-2",
@@ -40,6 +40,7 @@ function dismissSheet(){
  if(!sheet.classList.contains('manual')&&typeof sheet.close==='function'){
   try{sheet.close()}catch{}
  }
+ stopCut();secondPic=null;sourcePic=null;parts=[];pairMode=false;sheet.classList.remove('brushing')
  sheet.removeAttribute('open')
  sheet.classList.remove('manual')
  document.body.classList.remove('modalOpen')
@@ -75,8 +76,9 @@ async function boot(){
 }
 function go(m){if(sheet.hasAttribute('open'))dismissSheet();mode=m;chosen='';render();window.scrollTo(0,0)}
 function render(){
- $('#nav').innerHTML=Object.entries({home:'衣橱',add:'入库',studio:'穿搭台',looks:'穿搭集',me:'我的'}).map(([k,v])=>btn(k,v,k,k===mode?'active':'')).join('')
+ $('#nav').innerHTML=Object.entries({home:'衣橱',add:'入库',fit:'试衣间',studio:'穿搭台',looks:'穿搭集',me:'我的'}).map(([k,v])=>btn(k,v,k,k===mode?'active':'')).join('')
  $('#quick').innerHTML=btn('search','','search','','搜索衣物')+btn('skin','','theme','','衣橱换色')+btn('share','','share','','分享给朋友')
+ if(mode==='fit')return fitting()
  app.innerHTML=mode==='home'?'<div class="duo"><section><div class="bar title"><h1>我的衣橱<small>'+visible().length+' 件单品</small></h1><div class="seg">'+btn('rack','挂架','home',grid?'':'on')+btn('grid','列表','grid',grid?'on':'')+'</div></div>'+(grid?list():closet())+'</section><section class="mobilehide">'+studio()+'</section></div>':mode==='studio'?'<section class="studio">'+studio()+'</section>':mode==='looks'?looks():profile()
 }
 const hook='<svg class="hook" viewBox="0 0 100 40" fill="none" stroke-linecap="round"><path d="M44 9a6 6 0 1 1 6 6v6" stroke="#736360" stroke-width="2.6"/><path d="M5 37L50 20 95 37" stroke="#ac8368" stroke-width="6"/><path d="M5 36L50 19 95 36" stroke="#ffe3c7" stroke-width="3"/></svg>'
@@ -87,7 +89,7 @@ function closet(){
 function results(){return visible().filter(i=>(filter===-1||filter===i.cat||filter===7&&i.fav||filter===8&&!i.id.startsWith('s'))&&i.name.toLowerCase().includes(query.trim().toLowerCase())).map(i=>btn('item:'+i.id,pic(i)+'<span>'+(i.fav?'♥ ':'')+esc(i.name)+'</span>','','card',i.name)).join('')||'<p class="sub">没有找到单品</p>'}
 function list(){return '<input id="query" type="search" placeholder="搜索单品名称" value="'+esc(query)+'"><div class="tabs">'+['全部',...tabs,'已收藏','自己上传'].map((x,n)=>btn('filter:'+(n-1),x,'',filter===n-1?'on':'')).join('')+'</div><div class="grid" id="results">'+results()+'</div><div class="pair">'+btn('add','添加衣物','plus','secondary')+'</div>'}
 function detail(i,three=false){
- modal(esc(i.name),'<p class="sub">'+tabs[i.cat]+' · '+(i.id.startsWith('s')?'示例单品':'我的单品')+' · 已记录 '+data.looks.filter(l=>l.pieces.some(p=>p.id===i.id)).length+' 次穿搭</p>'+(three?'<div id="viewer"><small id="glLoading">加载中…</small></div>':pic(i).replace('<img','<img class="preview"'))+'<div class="bar">'+btn('fav:'+i.id,i.fav?'已收藏':'收藏','heart',i.fav?'on':'')+(i.model&&typeof loadGLBModel==='function'?btn((three?'item:':'model:')+i.id,three?'返回照片':'查看 3D','','secondary'):'')+'</div><div class="pair">'+btn('edit:'+i.id,'编辑','','secondary')+btn('wear:'+i.id,'加入穿搭','studio','primary')+'</div>'+btn('delete:'+i.id,'移出衣橱','','red wide small'))
+ modal(esc(i.name),'<p class="sub">'+tabs[i.cat]+' · '+(i.id.startsWith('s')?'示例单品':'我的单品')+' · 已记录 '+data.looks.filter(l=>l.pieces.some(p=>p.id===i.id)).length+' 次穿搭</p>'+(three?'<div id="viewer"><small id="glLoading">加载中…</small></div>':pic(i).replace('<img','<img class="preview"'))+'<div class="bar">'+btn('fav:'+i.id,i.fav?'已收藏':'收藏','heart',i.fav?'on':'')+(i.model&&typeof loadGLBModel==='function'?btn((three?'item:':'model:')+i.id,three?'返回照片':'查看 3D','','secondary'):'')+'</div><div class="pair">'+btn('tryItem:'+i.id,'上身试穿','fit','secondary')+btn('edit:'+i.id,'编辑','','secondary')+btn('wear:'+i.id,'加入穿搭','studio','primary')+'</div>'+btn('delete:'+i.id,'移出衣橱','','red wide small'))
  if(three&&typeof loadGLBModel!=='function'){detail(i);toast('模型组件未加载，请联网重试');return}
  if(three){$('#viewer').append(glCanvas);STATE.detailMode='3d';STATE.autoSpin=true;rotY=0;rotX=0;let n=STATE.seq;loadGLBModel(i.model,n).catch(()=>{if(n===STATE.seq){detail(i);toast('此处暂时无法显示 3D')}})}
 }
@@ -107,33 +109,18 @@ function studio(){
 }
 function looks(){return '<div class="bar title"><h1>穿搭集<small>'+data.looks.length+' 套</small></h1>'+btn('studio','新搭配','plus','secondary')+'</div>'+(data.looks.length?'<div class="gallery">'+data.looks.map(l=>'<div class="paper"><div class="bar"><b>'+esc(l.name)+'</b><small>'+l.date+'</small></div>'+board(l.pieces,false)+'<div class="bar">'+btn('again:'+l.id,'再搭一次','','secondary small')+btn('export:'+l.id,'存图','share','small')+btn('forget:'+l.id,'删除','','red small')+'</div></div>').join('')+'</div>':'<div class="empty"><img width="112" src="cat.svg" alt=""><p>还没有穿搭记录</p>'+btn('studio','去搭第一套','studio','primary')+'</div>')}
 function themes(){return skins.map(([t,x,c],j)=>btn('skin:'+j,'<span class="swatch" style="background:'+c+'"></span>'+t,'',data.skin===j?'on':'',t)).join('')}
-function profile(){return '<div class="narrow"><div class="bar title"><h1>我的</h1>'+btn('share','分享应用','share','secondary small')+'</div><div class="panel"><div class="row"><img width="68" src="cat.svg" alt=""><b>我的单品 '+data.items.filter(i=>!i.id.startsWith('s')).length+' 件　穿搭 '+data.looks.length+' 套</b></div><label class="row"><input id="hide" type="checkbox" '+(data.hide?'checked':'')+'>隐藏示例衣物</label><p>衣橱配色</p><div class="grid" style="grid-template-columns:1fr 1fr">'+themes()+'</div></div><div class="panel"><h3>本机数据</h3><p class="sub">照片和记录只保存在当前入口。换手机、删除 App 或清除数据前，请导出备份。建议在分享菜单中选「存储到文件」，不要把含私人照片的备份发给他人。</p><div class="pair">'+btn('backup','导出备份','','primary')+btn('restore','导入备份','','secondary')+'</div><input type="file" id="json" accept=".json,application/json"></div><div class="panel"><h3>主屏幕 App <small>1.1</small></h3><span class="offlineStatus">'+offlineText+'</span><p>'+btn('install',isStandalone()?'查看使用说明':'安装到 iPhone 主屏幕','home','secondary wide')+'</p><p class="sub">衣间 · 非商业改编自 <a href="https://github.com/yhyh0000/ai-wardrobe-3d" target="_blank" rel="noopener">SUHM / AI Wardrobe 3D</a>，含原作衣柜、示例与 3D 查看器。<a href="LICENSE.txt">非商业许可</a></p></div></div>'}
+function profile(){return '<div class="narrow"><div class="bar title"><h1>我的</h1>'+btn('share','分享应用','share','secondary small')+'</div><div class="panel"><div class="row"><img width="68" src="cat.svg" alt=""><b>我的单品 '+data.items.filter(i=>!i.id.startsWith('s')).length+' 件　穿搭 '+data.looks.length+' 套</b></div><label class="row"><input id="hide" type="checkbox" '+(data.hide?'checked':'')+'>隐藏示例衣物</label><p>衣橱配色</p><div class="grid" style="grid-template-columns:1fr 1fr">'+themes()+'</div></div><div class="panel"><h3>本机数据</h3><p class="sub">照片和记录只保存在当前入口。换手机、删除 App 或清除数据前，请导出备份。建议在分享菜单中选「存储到文件」，不要把含私人照片的备份发给他人。</p><div class="pair">'+btn('backup','导出备份','','primary')+btn('restore','导入备份','','secondary')+'</div><input type="file" id="json" accept=".json,application/json"></div><div class="panel"><h3>主屏幕 App <small>2.0</small></h3><span class="offlineStatus">'+offlineText+'</span><p>'+btn('install',isStandalone()?'查看使用说明':'安装到 iPhone 主屏幕','home','secondary wide')+'</p><p class="sub">衣间 · 非商业改编自 <a href="https://github.com/yhyh0000/ai-wardrobe-3d" target="_blank" rel="noopener">SUHM / AI Wardrobe 3D</a>，含原作衣柜、示例与 3D 查看器。<a href="LICENSE.txt">非商业许可</a></p></div></div>'}
 
 function form(cat=0,i=null){
  edit=i;photo=i?.src||''
- modal(i?'编辑单品':'衣物入库','<input id="file" type="file" accept="image/*"><input id="camera" type="file" accept="image/*" capture="environment"><div id="preview">'+(photo?'<img class="preview" src="'+photo+'" alt="当前单品">':'<div class="empty" style="background:#fff4f4;border-radius:16px;margin-top:12px"><img src="cat.svg" width="82" alt=""><p>平铺在纯色背景上拍摄</p><small>尽量让衣物与背景颜色分明</small></div>')+'</div><div class="pair">'+btn('camera','拍照','add','secondary')+btn('file','从相册选择','plus','secondary')+'</div><div id="matte" hidden><label class="row"><input id="cut" type="checkbox" checked>去除纯色背景</label><input aria-label="去背景强度" type="range" id="strength" min="8" max="110" value="39"></div><label>单品名称<input id="name" maxlength="24" placeholder="例如，樱桃针织衫" value="'+esc(i?.name||'')+'"></label><label>分类<select id="cat">'+tabs.map((t,j)=>'<option value="'+j+'" '+(j===cat?'selected':'')+'>'+t+'</option>').join('')+'</select></label><div class="pair">'+btn('submit',i?'保存修改':'挂进衣橱','home','primary')+'</div>')
+ modal(i?'编辑单品':'衣物入库','<input id="file" '+(i?'':'multiple')+' type="file" accept="image/*"><input id="camera" type="file" accept="image/*" capture="environment"><div id="preview">'+(photo?'<img class="preview" src="'+photo+'" alt="当前单品">':'<div class="empty" style="background:#fff4f4;border-radius:16px;margin-top:12px"><img src="cat.svg" width="82" alt=""><p>普通背景也可以，尽量拍全衣物</p><small>可选两张照片，或同一张里分开放好上衣和裤子</small></div>')+'</div><div class="pair">'+btn('camera','拍照','add','secondary')+btn('file','从相册选择','plus','secondary')+'</div><div id="matte" hidden></div><label>单品名称<input id="name" maxlength="24" placeholder="例如，樱桃针织衫" value="'+esc(i?.name||'')+'"></label><label>分类<select id="cat">'+tabs.map((t,j)=>'<option value="'+j+'" '+(j===cat?'selected':'')+'>'+t+'</option>').join('')+'</select></label><div id="secondForm" hidden><label>第 2 件名称<input id="name2" maxlength="24" placeholder="例如，直筒裤"></label><label>第 2 件分类<select id="cat2">'+tabs.map((t,j)=>'<option value="'+j+'" '+(j===2?'selected':'')+'>'+t+'</option>').join('')+'</select></label></div><div class="pair">'+btn('submit',i?'保存修改':'挂进衣橱','home','primary').replace('<button','<button id="submitPhoto"')+'</div>')
 }
 const canvas=(w,h)=>Object.assign(document.createElement('canvas'),{width:w,height:h})
 function load(src){
  return new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=reject;im.src=src})
 }
-async function readPhoto(f){
- if(!f)return
- let url=URL.createObjectURL(f),seq=++uploadSeq
- try{
- let im=await load(url);if(seq!==uploadSeq)return
- let sc=Math.min(1,850/Math.max(im.width,im.height)),c=canvas(Math.max(1,Math.round(im.width*sc)),Math.max(1,Math.round(im.height*sc))),ctx=c.getContext('2d',{willReadFrequently:true})
- ctx.drawImage(im,0,0,c.width,c.height);$('#matte').hidden=false
- function preview(){
- let out=$('#cut').checked?cutout(ctx,+$('#strength').value):c
- $('#strength').hidden=!$('#cut').checked
- photo=out.toDataURL('image/webp',.9);$('#preview').innerHTML='<img class="preview" alt="入库预览" src="'+photo+'">'
- }
- $('#cut').onchange=preview;$('#strength').onchange=preview;preview()
- }catch{if(seq===uploadSeq)toast('无法读取，请改用 JPG 或 PNG 照片')}finally{URL.revokeObjectURL(url)}
-}
 // Flood from edges with a color reference sampled from the corners.
-function cutout(ctx,t){
+function cutout(ctx,t,full=false){
  const {width:w,height:h}=ctx.canvas,n=w*h,img=ctx.getImageData(0,0,w,h),a=img.data
  const refs=[0,w-1,n-w,n-1].filter(p=>a[4*p+3]>128).map(p=>a.slice(p*4,p*4+3))
  if(!refs.length)return ctx.canvas
@@ -149,6 +136,7 @@ function cutout(ctx,t){
  if(end>.98*n){toast('去背景范围过大，已保留原图');return ctx.canvas}
  let l=w,r=0,u=h,d=0
  for(let p=0;p<n;p++)if(a[4*p+3]){let x=p%w,y=Math.floor(p/w);l=Math.min(l,x);r=Math.max(r,x);u=Math.min(u,y);d=Math.max(d,y)}
+ if(full){const c=canvas(w,h);c.getContext('2d').putImageData(img,0,0);return c}
  if(l>r)return ctx.canvas
  let out=canvas(r-l+1,d-u+1);out.getContext('2d').putImageData(img,-l,-u);return out
 }
@@ -182,7 +170,7 @@ function validate(x){
 let pending
 document.addEventListener('change',async e=>{
  let t=e.target
- if(['file','camera'].includes(t.id)){readPhoto(t.files[0]);t.value=''}
+ if(['file','camera'].includes(t.id)){if(t.files.length>2)toast('一次最多选两张照片');else readPhoto(t.files[0],t.files[1]);t.value=''}
  if(t.id==='hide'){data.hide=t.checked;draft=draft.filter(p=>visible().includes(get(p.id)));persist();render()}
  if(t.id==='json'&&t.files[0]){
  try{pending=validate(JSON.parse(await t.files[0].text()));modal('导入备份','<p>将用备份中的 '+pending.items.length+' 件衣物和 '+pending.looks.length+' 套穿搭覆盖本机记录。请确认现有记录已备份。</p><div class="pair">'+btn('close','取消')+btn('import','覆盖并导入','','primary')+'</div>')}catch{toast('不是有效的衣间备份')}t.value=''
@@ -213,7 +201,7 @@ async function onAction(e){
  let [a,id]=b.dataset.act.split(':'),i=get(id),p=draft.find(p=>p.id===chosen),l=data.looks.find(l=>l.id===id)
  switch(a){
  case 'close':return dismissSheet()
- case 'home':case 'studio':case 'looks':case 'me':return go(a)
+ case 'home':case 'fit':case 'studio':case 'looks':case 'me':return go(a)
  case 'rack':case 'grid':case 'search':grid=a!=='rack';filter=-1;query='';go('home');if(a==='search')$('#query').focus();return
  case 'filter':filter=+id;$('#results').innerHTML=results();b.parentElement.querySelector('.on')?.classList.remove('on');b.classList.add('on');return
  case 'skin':if(!id)return modal('衣橱换色','<div class="grid" style="grid-template-columns:1fr 1fr;margin-top:20px">'+themes()+'</div>');data.skin=+id;persist();dismissSheet();break
@@ -224,7 +212,21 @@ async function onAction(e){
  case 'add':return form(+id||0)
  case 'edit':return form(i.cat,i)
  case 'file':case 'camera':return $('#'+a).click()
+ case 'pairPic':case 'singlePic':
+ if(pairMode===(a==='pairPic'))return
+ pairMode=a==='pairPic'
+ if(pairMode){verticalSplit=sourcePic.width>sourcePic.height;$('#cat').value=0;$('#cat2').value=2}
+ b.parentElement.querySelector('.on').classList.remove('on');b.classList.add('on')
+ return splitPhoto()
+ case 'axis':verticalSplit=!verticalSplit;b.textContent=verticalSplit?'左右摆放 ⇄':'上下摆放 ⇄';return splitPhoto()
+ case 'splitNow':return splitPhoto()
+ case 'selectPart':currentPart=+id;return showParts()
+ case 'aiCut':case 'flatCut':case 'rawCut':return applyCut(a.slice(0,-3))
+ case 'retouch':return touchup()
+ case 'tryItem':go('fit');return fitWear(i,true)
+ case 'f':return fitAction(id)
  case 'submit':{
+ if(parts.length)return savePieces()
  if(!photo)return toast('请先拍照或选择图片')
  let cat=+$('#cat').value,name=$('#name').value.trim()||'我的'+tabs[cat]
  if(edit){if(edit.src!==photo)edit.model=null;Object.assign(edit,{cat,name,src:photo})}
@@ -237,7 +239,7 @@ async function onAction(e){
  let n=data.looks.filter(l=>l.pieces.some(p=>p.id===id)).length
  return modal('移出这件单品？','<p style="margin:16px 0">'+(n?'同时会删除包含它的 '+n+' 套穿搭。':'移出后无法撤销。')+'</p><div class="pair">'+btn('close','取消')+btn('del:'+id,'确认移出','','primary')+'</div>')
  }
- case 'del':data.items=data.items.filter(t=>t!==i);draft=draft.filter(p=>p.id!==id);chosen='';data.looks=data.looks.filter(l=>!l.pieces.some(p=>p.id===id));persist();dismissSheet();break
+ case 'del':fit.layers=fit.layers.filter(l=>l.id!==id);drawn.delete(id);data.items=data.items.filter(t=>t!==i);draft=draft.filter(p=>p.id!==id);chosen='';data.looks=data.looks.filter(l=>!l.pieces.some(p=>p.id===id));persist();dismissSheet();break
  case 'wear':if(!draft.some(p=>p.id===id))draft.push(piece(i));return go('studio')
  case 'use':if(draft.some(p=>p.id===id)){draft=draft.filter(p=>p.id!==id);chosen=''}else{draft.push(piece(i));chosen=id}break
  case 'shuffle':shuffle();if(!draft.length)toast('请先添加衣物');break
@@ -254,7 +256,7 @@ async function onAction(e){
  case 'erase':data.looks=data.looks.filter(t=>t!==l);persist();dismissSheet();break
  case 'backup':return saveFile(new File([JSON.stringify(data)],'衣间备份-'+today()+'.json',{type:'application/json'}))
  case 'restore':return $('#json').click()
- case 'import':data=pending;draft=[];persist();return go('home')
+ case 'import':clearPortrait();resetFit();data=pending;draft=[];persist();return go('home')
  }
  refresh()
 }
@@ -310,6 +312,6 @@ async function saveFile(file){
 boot().then(()=>{
  if(iOS()&&!isStandalone())$('#installSlot').innerHTML=btn('install','安装','','secondary','安装到主屏幕')
  window.addEventListener('hashchange',showGuide)
- showGuide()
+ welcome()
  prepareOffline()
 })

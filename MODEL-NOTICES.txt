@@ -1,0 +1,8 @@
+Local inference components, distributed unmodified.
+MoveNet SinglePose Lightning 4 (Google) https://www.kaggle.com/models/google/movenet/tfJs/singlepose-lightning/4
+TensorFlow.js 4.22.0 (TensorFlow Authors) https://github.com/tensorflow/tfjs
+U²-Net-P (Xuebin Qin et al.) https://github.com/xuebinqin/U-2-Net
+Apache License 2.0, see pose/LICENSE.txt
+ONNX weights distributed by https://github.com/danielgatis/rembg/releases/tag/v0.0.0
+ONNX Runtime Web 1.17.3 (Microsoft), see matte/LICENSE.txt and matte/ThirdPartyNotices.txt
+
