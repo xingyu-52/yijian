@@ -180,7 +180,7 @@ function savePieces(){
  if(outputs.some(c=>!c))return toast('未找到衣物，请保留原图或重新调整')
  const items=outputs.map((c,j)=>{
  const cat=+$(j?'#cat2':'#cat').value,name=$(j?'#name2':'#name').value.trim()||'我的'+tabs[cat]
- return {cat,name,src:c.toDataURL('image/webp',.93)}
+ return {cat,name,back:Backs.src(j),src:c.toDataURL('image/webp',.93)}
  })
  if(edit)Object.assign(edit,items[0],{model:null})
  else data.items.unshift(...items.map(i=>({...i,id:uuid()})))
@@ -262,10 +262,11 @@ function fitting(){
  const first=visible().find(i=>i.cat===3)||visible()[0]
  if(first){fit.layers=[layerFor(first)];fit.active=first.id}
  }
- app.innerHTML='<div id="fitting"><section><div class="bar title"><h1>试衣间</h1>'+btn('f:photo',fit.person?'换照片':'选全身照','add','secondary')+btn('f:body','身形参数','','secondary')+'</div><input id="portrait" type="file" accept="image/*"><canvas id="mirror" width="600" height="900" aria-label="试衣预览，可拖动单品"></canvas><small class="fitnote" id="fitState" role="status"></small></section><section><div class="panel"><div class="fitActions">'+btn('f:reset','复位')+btn('f:up','置顶')+btn('f:off','脱下')+btn('f:clear','清空')+'</div><div id="fitSliders"></div></div><div class="picker" id="railFit"></div><div class="pair">'+btn('f:pull','试穿搭配','','secondary')+btn('f:export','保存试衣图','share','primary')+'</div><p class="sub fitnote">正面站立、双手稍离身体。照片与参数只在本页使用，刷新即清除。二维叠穿仅供搭配参考。</p><div class="bar">'+btn('f:forget','清除照片与参数','','red small')+btn('f:toStudio','去穿搭台','studio','secondary')+'</div></section></div>'
+ app.innerHTML='<div id="fitting"><section><div class="bar title"><h1>试衣间</h1>'+btn('f:photo',fit.person?'换照片':'选全身照','add','secondary')+btn('f:body','身形参数','','secondary')+'</div><input id="portrait" type="file" accept="image/*">'+Avatar.controls()+'<canvas id="mirror" width="600" height="900" aria-label="试衣预览，可拖动单品"></canvas><small class="fitnote" id="fitState" role="status"></small></section><section><div class="panel"><div class="fitActions">'+btn('f:reset','复位')+btn('f:up','置顶')+btn('f:off','脱下')+btn('f:clear','清空')+'</div><div id="fitSliders"></div></div><div class="picker" id="railFit"></div><div class="pair">'+btn('f:pull','试穿搭配','','secondary')+btn('f:export','保存试衣图','share','primary')+'</div>'+(Avatar.active?btn('f:modelFile','导出 3D 模型 · GLB','','wide secondary small'):'')+'<p class="sub fitnote">请拍单人正面全身照，双手稍离身体，拍全头和脚。正脸清楚时会使用面部贴图。照片与参数只在本页使用，刷新即清除。服装版型与背面形状为估算，双面图案可在编辑单品时添加。</p><div class="bar">'+btn('f:forget','清除照片与参数','','red small')+btn('f:toStudio','去穿搭台','studio','secondary')+'</div></section></div>'
  $('#portrait').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)portrait(f)}
  const m=$('#mirror')
  const rail=$('#railFit');rail.parentNode.prepend(rail)
+ Avatar.mount()
  function pt(e){let r=m.getBoundingClientRect();return [(e.clientX-r.left)*600/r.width,(e.clientY-r.top)*900/r.height]}
  let moving
  m.onpointerdown=e=>{
@@ -289,6 +290,8 @@ function updateFit(){
  const rail=$('#railFit'),scroll=rail.scrollLeft
  rail.innerHTML=btn('add','','plus','','添加衣物')+visible().map(i=>btn('f:'+i.id,pic(i),'',fit.layers.some(l=>l.id===i.id)?'on':'',i.name)).join('')
  rail.scrollLeft=scroll;rail.querySelectorAll('button').forEach(b=>{if(l&&b.dataset.act==='f:'+l.id)b.style.boxShadow='inset 0 0 0 2px #b44664'})
+ if(Avatar.active)return Avatar.update()
+ $('.fitActions').innerHTML=btn('f:reset','复位')+btn('f:up','置顶')+btn('f:off','脱下')+btn('f:clear','清空')
  $('#fitSliders').innerHTML=l?['宽度','长度','旋转'].map((t,j)=>'<label>'+t+'<input type="range" data-field="'+['w','height','angle'][j]+'" value="'+[l.w,l.height,l.angle][j]+'" min="'+[20,20,-90][j]+'" max="'+[750,950,90][j]+'"></label>').join(''):'<small>从下方选择衣物，也可以试穿穿搭台上的组合。</small>'
  $('#fitSliders').oninput=e=>{l[e.target.dataset.field]=+e.target.value;paint()}
  paint()
@@ -338,7 +341,7 @@ async function portrait(file){
  const scale=Math.min(600/im.width,900/im.height)
  const c=canvas(600,900),ctx=c.getContext('2d')
  ctx.drawImage(im,(600-im.width*scale)/2,(900-im.height*scale)/2,im.width*scale,im.height*scale)
- fit.person=c;fit.auto=null;fit.info='正在本机识别人体位置，首次需下载约 6 MB…';refit()
+ Avatar.stop();fit.person=c;fit.auto=null;fit.info='正在本机识别人体位置，首次需下载约 6 MB…';refit()
  const small=canvas(192,192),s=small.getContext('2d')
  s.drawImage(c,32,0,128,192)
  const rgba=s.getImageData(0,0,192,192).data,input=new Int32Array(192*192*3)
@@ -359,7 +362,10 @@ async function portrait(file){
  const x=mean(5,'x'),y=mean(5,'y'),mid=mean(11,'x'),h=mean(11,'y'),feet=mean(15,'x'),end=mean(15,'y')
  const shoulder=bound(Math.abs(p[5].x-p[6].x)*1.24,(h-y)*.55,(h-y)*1.2)
  if([5,6,11,12,15,16].some(i=>p[i].v<.2)||h-y<55||end-h<60)return finish(null)
- finish({x,y,mid,h,feet,end,shoulder,hips:Math.max(shoulder*.85,Math.abs(p[11].x-p[12].x)*1.55)})
+ const pose={x,y,mid,h,feet,end,shoulder,hips:Math.max(shoulder*.85,Math.abs(p[11].x-p[12].x)*1.55)}
+ if(portraitJob!==job)return
+ try{Avatar.estimate(p,pose,im,scale)}catch{Avatar.stop()}
+ finish(pose)
  }
  job.postMessage({type:'pose',image:input})
  setTimeout(()=>finish(null),60000)
@@ -367,19 +373,20 @@ async function portrait(file){
  finally{URL.revokeObjectURL(url)}
 }
 function clearPortrait(){
- portraitSeq++;if(portraitJob)portraitJob.terminate()
+ Avatar.stop();portraitSeq++;if(portraitJob)portraitJob.terminate()
  portraitJob=null;fit.person=null;fit.auto=null;fit.info=''
 }
 async function fitAction(id){
  const l=fit.layers.find(l=>l.id===fit.active)
  if(get(id))return fitWear(get(id))
+ if(Avatar.handle(id))return
  switch(id){
  case 'photo':return $('#portrait').click()
- case 'body':return modal('身形示意','<p class="sub">身高和体重仅用于估算比例。肩宽和臀围可选，填写后会调整轮廓。切换到示意人形将清除本页全身照。</p>'+[['ht','身高（厘米）',fit.ht],['wt','体重（公斤）',fit.wt],['shoulder','肩宽（厘米）',fit.shoulder],['hip','臀围（厘米）',fit.hip]].map(([k,t,v])=>'<label>'+t+'<input type="number" inputmode="decimal" step="any" id="'+k+'" value="'+(v||'')+'" placeholder="选填"></label>').join('')+btn('f:make','生成示意人形','','primary wide'))
+ case 'body':return modal('身形示意','<p class="sub">身高和体重仅用于估算比例。肩宽和臀围可选，填写后会调整轮廓。有照片时，肩宽和臀围可覆盖照片估算值，身高用于换算比例。体重仅用于无照片时的示意人形。</p>'+[['ht','身高（厘米）',fit.ht],['wt','体重（公斤）',fit.wt],['shoulder','肩宽（厘米）',fit.shoulder],['hip','臀围（厘米）',fit.hip]].map(([k,t,v])=>'<label>'+t+'<input type="number" inputmode="decimal" step="any" id="'+k+'" value="'+(v||'')+'" placeholder="选填"></label>').join('')+btn('f:make','应用身形参数','','primary wide'))
  case 'make':{
  const ht=+$('#ht').value,wt=+$('#wt').value,hip=+$('#hip').value,shoulder=+$('#shoulder').value
  if(ht<100||ht>240||wt<20||wt>300||hip&&!(hip>=45&&hip<=220)||shoulder&&!(shoulder>=20&&shoulder<=80))return toast('请检查身高、体重和围度的数值及单位')
- clearPortrait();Object.assign(fit,{ht,wt,hip,shoulder});dismissSheet();return refit()
+ Object.assign(fit,{ht,wt,hip,shoulder});dismissSheet();return refit()
  }
  case 'forget':clearPortrait();Object.assign(fit,{ht:165,wt:53,hip:0,shoulder:0});refit();return toast('已清除照片与参数')
  case 'pull':{
@@ -394,8 +401,8 @@ async function fitAction(id){
  case 'up':if(l)fit.layers=fit.layers.filter(k=>k!==l).concat(l);break
  case 'reset':if(l)Object.assign(l,layerFor(get(l.id)));break
  case 'export':{
- if(!fit.layers.length)return toast('请先选一件衣服')
- const result=paint(true)
+ if(!fit.layers.length&&!Avatar.active)return toast('请先选一件衣服')
+ const result=Avatar.active?Avatar.snapshot():paint(true)
  if(!result)return toast('正在加载衣物，请稍后再试')
  const link=result.toDataURL('image/png')
  posterBlob=await new Promise(resolve=>result.toBlob(resolve,'image/png'))

@@ -6,3 +6,5 @@ Apache License 2.0, see pose/LICENSE.txt
 ONNX weights distributed by https://github.com/danielgatis/rembg/releases/tag/v0.0.0
 ONNX Runtime Web 1.17.3 (Microsoft), see matte/LICENSE.txt and matte/ThirdPartyNotices.txt
 
+
+Three.js r160 (MIT) https://github.com/mrdoob/three.js — see three-LICENSE.txt

@@ -40,7 +40,7 @@ function dismissSheet(){
  if(!sheet.classList.contains('manual')&&typeof sheet.close==='function'){
   try{sheet.close()}catch{}
  }
- stopCut();secondPic=null;sourcePic=null;parts=[];pairMode=false;sheet.classList.remove('brushing')
+ Backs.clear();stopCut();secondPic=null;sourcePic=null;parts=[];pairMode=false;sheet.classList.remove('brushing')
  sheet.removeAttribute('open')
  sheet.classList.remove('manual')
  document.body.classList.remove('modalOpen')
@@ -76,6 +76,7 @@ async function boot(){
 }
 function go(m){if(sheet.hasAttribute('open'))dismissSheet();mode=m;chosen='';render();window.scrollTo(0,0)}
 function render(){
+ Avatar.clean()
  $('#nav').innerHTML=Object.entries({home:'衣橱',add:'入库',fit:'试衣间',studio:'穿搭台',looks:'穿搭集',me:'我的'}).map(([k,v])=>btn(k,v,k,k===mode?'active':'')).join('')
  $('#quick').innerHTML=btn('search','','search','','搜索衣物')+btn('skin','','theme','','衣橱换色')+btn('share','','share','','分享给朋友')
  if(mode==='fit')return fitting()
@@ -90,6 +91,7 @@ function results(){return visible().filter(i=>(filter===-1||filter===i.cat||filt
 function list(){return '<input id="query" type="search" placeholder="搜索单品名称" value="'+esc(query)+'"><div class="tabs">'+['全部',...tabs,'已收藏','自己上传'].map((x,n)=>btn('filter:'+(n-1),x,'',filter===n-1?'on':'')).join('')+'</div><div class="grid" id="results">'+results()+'</div><div class="pair">'+btn('add','添加衣物','plus','secondary')+'</div>'}
 function detail(i,three=false){
  modal(esc(i.name),'<p class="sub">'+tabs[i.cat]+' · '+(i.id.startsWith('s')?'示例单品':'我的单品')+' · 已记录 '+data.looks.filter(l=>l.pieces.some(p=>p.id===i.id)).length+' 次穿搭</p>'+(three?'<div id="viewer"><small id="glLoading">加载中…</small></div>':pic(i).replace('<img','<img class="preview"'))+'<div class="bar">'+btn('fav:'+i.id,i.fav?'已收藏':'收藏','heart',i.fav?'on':'')+(i.model&&typeof loadGLBModel==='function'?btn((three?'item:':'model:')+i.id,three?'返回照片':'查看 3D','','secondary'):'')+'</div><div class="pair">'+btn('tryItem:'+i.id,'上身试穿','fit','secondary')+btn('edit:'+i.id,'编辑','','secondary')+btn('wear:'+i.id,'加入穿搭','studio','primary')+'</div>'+btn('delete:'+i.id,'移出衣橱','','red wide small'))
+ if(!three&&i.back){const img=sheet.querySelector('.preview');img.insertAdjacentHTML('afterend','<div class="seg views"><button class="on">正面</button><button>背面</button></div>');const buttons=sheet.querySelectorAll('.views button');buttons.forEach((b,j)=>b.onclick=()=>{img.src=j?i.back:i.src;buttons.forEach(t=>t.classList.toggle('on',t===b))})}
  if(three&&typeof loadGLBModel!=='function'){detail(i);toast('模型组件未加载，请联网重试');return}
  if(three){$('#viewer').append(glCanvas);STATE.detailMode='3d';STATE.autoSpin=true;rotY=0;rotX=0;let n=STATE.seq;loadGLBModel(i.model,n).catch(()=>{if(n===STATE.seq){detail(i);toast('此处暂时无法显示 3D')}})}
 }
@@ -109,11 +111,12 @@ function studio(){
 }
 function looks(){return '<div class="bar title"><h1>穿搭集<small>'+data.looks.length+' 套</small></h1>'+btn('studio','新搭配','plus','secondary')+'</div>'+(data.looks.length?'<div class="gallery">'+data.looks.map(l=>'<div class="paper"><div class="bar"><b>'+esc(l.name)+'</b><small>'+l.date+'</small></div>'+board(l.pieces,false)+'<div class="bar">'+btn('again:'+l.id,'再搭一次','','secondary small')+btn('export:'+l.id,'存图','share','small')+btn('forget:'+l.id,'删除','','red small')+'</div></div>').join('')+'</div>':'<div class="empty"><img width="112" src="cat.svg" alt=""><p>还没有穿搭记录</p>'+btn('studio','去搭第一套','studio','primary')+'</div>')}
 function themes(){return skins.map(([t,x,c],j)=>btn('skin:'+j,'<span class="swatch" style="background:'+c+'"></span>'+t,'',data.skin===j?'on':'',t)).join('')}
-function profile(){return '<div class="narrow"><div class="bar title"><h1>我的</h1>'+btn('share','分享应用','share','secondary small')+'</div><div class="panel"><div class="row"><img width="68" src="cat.svg" alt=""><b>我的单品 '+data.items.filter(i=>!i.id.startsWith('s')).length+' 件　穿搭 '+data.looks.length+' 套</b></div><label class="row"><input id="hide" type="checkbox" '+(data.hide?'checked':'')+'>隐藏示例衣物</label><p>衣橱配色</p><div class="grid" style="grid-template-columns:1fr 1fr">'+themes()+'</div></div><div class="panel"><h3>本机数据</h3><p class="sub">照片和记录只保存在当前入口。换手机、删除 App 或清除数据前，请导出备份。建议在分享菜单中选「存储到文件」，不要把含私人照片的备份发给他人。</p><div class="pair">'+btn('backup','导出备份','','primary')+btn('restore','导入备份','','secondary')+'</div><input type="file" id="json" accept=".json,application/json"></div><div class="panel"><h3>主屏幕 App <small>2.0</small></h3><span class="offlineStatus">'+offlineText+'</span><p>'+btn('install',isStandalone()?'查看使用说明':'安装到 iPhone 主屏幕','home','secondary wide')+'</p><p class="sub">衣间 · 非商业改编自 <a href="https://github.com/yhyh0000/ai-wardrobe-3d" target="_blank" rel="noopener">SUHM / AI Wardrobe 3D</a>，含原作衣柜、示例与 3D 查看器。<a href="LICENSE.txt">非商业许可</a></p></div></div>'}
+function profile(){return '<div class="narrow"><div class="bar title"><h1>我的</h1>'+btn('share','分享应用','share','secondary small')+'</div><div class="panel"><div class="row"><img width="68" src="cat.svg" alt=""><b>我的单品 '+data.items.filter(i=>!i.id.startsWith('s')).length+' 件　穿搭 '+data.looks.length+' 套</b></div><label class="row"><input id="hide" type="checkbox" '+(data.hide?'checked':'')+'>隐藏示例衣物</label><p>衣橱配色</p><div class="grid" style="grid-template-columns:1fr 1fr">'+themes()+'</div></div><div class="panel"><h3>本机数据</h3><p class="sub">照片和记录只保存在当前入口。换手机、删除 App 或清除数据前，请导出备份。建议在分享菜单中选「存储到文件」，不要把含私人照片的备份发给他人。</p><div class="pair">'+btn('backup','导出备份','','primary')+btn('restore','导入备份','','secondary')+'</div><input type="file" id="json" accept=".json,application/json"></div><div class="panel"><h3>主屏幕 App <small>3.0</small></h3><span class="offlineStatus">'+offlineText+'</span><p>'+btn('install',isStandalone()?'查看使用说明':'安装到 iPhone 主屏幕','home','secondary wide')+'</p><p class="sub">衣间 · 非商业改编自 <a href="https://github.com/yhyh0000/ai-wardrobe-3d" target="_blank" rel="noopener">SUHM / AI Wardrobe 3D</a>，含原作衣柜、示例与 3D 查看器。<a href="LICENSE.txt">非商业许可</a></p></div></div>'}
 
 function form(cat=0,i=null){
  edit=i;photo=i?.src||''
- modal(i?'编辑单品':'衣物入库','<input id="file" '+(i?'':'multiple')+' type="file" accept="image/*"><input id="camera" type="file" accept="image/*" capture="environment"><div id="preview">'+(photo?'<img class="preview" src="'+photo+'" alt="当前单品">':'<div class="empty" style="background:#fff4f4;border-radius:16px;margin-top:12px"><img src="cat.svg" width="82" alt=""><p>普通背景也可以，尽量拍全衣物</p><small>可选两张照片，或同一张里分开放好上衣和裤子</small></div>')+'</div><div class="pair">'+btn('camera','拍照','add','secondary')+btn('file','从相册选择','plus','secondary')+'</div><div id="matte" hidden></div><label>单品名称<input id="name" maxlength="24" placeholder="例如，樱桃针织衫" value="'+esc(i?.name||'')+'"></label><label>分类<select id="cat">'+tabs.map((t,j)=>'<option value="'+j+'" '+(j===cat?'selected':'')+'>'+t+'</option>').join('')+'</select></label><div id="secondForm" hidden><label>第 2 件名称<input id="name2" maxlength="24" placeholder="例如，直筒裤"></label><label>第 2 件分类<select id="cat2">'+tabs.map((t,j)=>'<option value="'+j+'" '+(j===2?'selected':'')+'>'+t+'</option>').join('')+'</select></label></div><div class="pair">'+btn('submit',i?'保存修改':'挂进衣橱','home','primary').replace('<button','<button id="submitPhoto"')+'</div>')
+ modal(i?'编辑单品':'衣物入库','<input id="file" '+(i?'':'multiple')+' type="file" accept="image/*"><input id="camera" type="file" accept="image/*" capture="environment"><div id="preview">'+(photo?'<img class="preview" src="'+photo+'" alt="当前单品">':'<div class="empty" style="background:#fff4f4;border-radius:16px;margin-top:12px"><img src="cat.svg" width="82" alt=""><p>普通背景也可以，尽量拍全衣物</p><small>一次可选两件的正面照，背面请在下方单独添加</small></div>')+'</div><div class="pair">'+btn('camera','拍照','add','secondary')+btn('file','从相册选择','plus','secondary')+'</div><div id="matte" hidden></div><label>单品名称<input id="name" maxlength="24" placeholder="例如，樱桃针织衫" value="'+esc(i?.name||'')+'"></label><label>分类<select id="cat">'+tabs.map((t,j)=>'<option value="'+j+'" '+(j===cat?'selected':'')+'>'+t+'</option>').join('')+'</select></label><div id="secondForm" hidden><label>第 2 件名称<input id="name2" maxlength="24" placeholder="例如，直筒裤"></label><label>第 2 件分类<select id="cat2">'+tabs.map((t,j)=>'<option value="'+j+'" '+(j===2?'selected':'')+'>'+t+'</option>').join('')+'</select></label></div><div class="pair">'+btn('submit',i?'保存修改':'挂进衣橱','home','primary').replace('<button','<button id="submitPhoto"')+'</div>')
+ Backs.init(i)
 }
 const canvas=(w,h)=>Object.assign(document.createElement('canvas'),{width:w,height:h})
 function load(src){
@@ -159,7 +162,8 @@ function validate(x){
  ids.add(i.id)
  let s=seeds.find(z=>z.id===i.id)
  if(!s&&!/^[a-f0-9-]{36}$/.test(i.id)||typeof i.src!=='string'||i.src!==s?.src&&!/^data:image\/(png|webp|jpeg);base64,[a-zA-Z0-9+/=]+$/.test(i.src))fail()
- return {id:i.id,name:i.name.slice(0,24),cat:i.cat,src:i.src,fav:!!i.fav,model:s&&s.src===i.src?s.model:null}
+ if(i.back&&(typeof i.back!=='string'||!/^data:image\/(png|webp|jpeg);base64,[a-zA-Z0-9+/=]+$/.test(i.back)))fail()
+ return {id:i.id,name:i.name.slice(0,24),cat:i.cat,src:i.src,back:i.back||'',fav:!!i.fav,model:s&&s.src===i.src?s.model:null}
  })
  const looks=x.looks.map(l=>{
  if(typeof l.name!=='string'||typeof l.date!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(l.date)||!l.pieces.length)fail()
@@ -226,10 +230,11 @@ async function onAction(e){
  case 'tryItem':go('fit');return fitWear(i,true)
  case 'f':return fitAction(id)
  case 'submit':{
+ if(Backs.pending())return toast('背面处理中，可选「用原图」立即保存')
  if(parts.length)return savePieces()
  if(!photo)return toast('请先拍照或选择图片')
  let cat=+$('#cat').value,name=$('#name').value.trim()||'我的'+tabs[cat]
- if(edit){if(edit.src!==photo)edit.model=null;Object.assign(edit,{cat,name,src:photo})}
+ if(edit){if(edit.src!==photo)edit.model=null;Object.assign(edit,{cat,name,src:photo,back:Backs.src(0)})}
  else data.items.unshift({id:uuid(),src:photo,name,cat})
  persist();filter=-1;query='';go(mode==='studio'?'studio':'home');if(db)toast(edit?'单品已更新':'已挂进衣橱');return
  }

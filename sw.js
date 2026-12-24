@@ -1,6 +1,6 @@
 // Only cache the application files. The wardrobe database stays in IndexedDB.
-const base=self.registration.scope, prefix='yijian:'+base+':', VERSION=prefix+'pages-2'
-const files=['/','/style.css?v=closet2','/app.js?v=closet2','/extension.js?v=closet2','/vision.js?v=2','/viewer.js','/cat.svg','/app.webmanifest',
+const base=self.registration.scope, prefix='yijian:'+base+':', VERSION=prefix+'pages-3'
+const files=['/','/style.css?v=closet3','/app.js?v=closet3','/extension.js?v=closet3','/vision.js?v=2','/viewer.js','/three.min.js','/avatar.js?v=closet3','/cat.svg','/app.webmanifest',
  '/apple-touch-icon.png','/cat192.png','/cat512.png','/qr.js','/qr-license.txt','/LICENSE.txt','/dress.png',
  ...['pure_white','haze_blue','sage_green','sakura_pink'].map(c=>'/'+c+'_interior.jpg'),
  ...['1_top','2_outer','3_bottom','4_outer','5_shoes','6_bag'].flatMap(f=>['/cutout/demo_'+f+'.png','/models/demo_'+f+'.glb'])].map(f=>new URL(f.slice(1),base).href)
